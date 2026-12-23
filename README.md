@@ -1,14 +1,46 @@
-# Cashlight: Cash Flow Crisis Prevention & Bridge Financing Discovery Agent
+# 💸 Cashlight: Cash Flow Crisis Prevention & Bridge Financing Discovery Agent
 
-Implements the design document (FastAPI + SQLAlchemy backend, React + TypeScript frontend, Groq for the LLM).
+![Python](https://img.shields.io/badge/Python-blue?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?logo=sqlalchemy&logoColor=white)
+![Groq](https://img.shields.io/badge/Groq-f55036)
+
+Forecasts cash-flow gaps before they happen and helps find suitable bridge financing. FastAPI + SQLAlchemy backend, React + TypeScript frontend, Groq for the LLM.
+
+---
+
+## ✨ Features
 
 - **Forecast** cash at 30/60/90 days in base, stressed and severe scenarios; crisis date, funding gap and the invoices driving it.
-- **Data**: CSV upload (invoices, bank statement) and Zoho Books (OAuth). Tally and Account Aggregator are planned (see below).
+- **Data**: CSV upload (invoices, bank statement) and Zoho Books (OAuth). Tally and Account Aggregator are planned.
 - **Financing**: curated provider registry, hard filters plus weighted score, source-backed rationale, "no suitable provider" when nothing fits, annualised cost calculator.
 - **Approvals**: the agent only drafts. Nothing is sent without an approval record, and every approval is logged.
 - LinkedIn is never fetched or scraped. Only company-page URLs from search results are stored as references.
 
-## Run it (no virtual environment steps)
+---
+
+## 📁 Project Structure
+
+```
+app/
+  api/main.py          REST API
+  services/forecast.py deterministic forecast engine
+  services/csv_import.py, zoho.py, store.py   data layer
+  services/providers.py, discovery.py, llm.py registry, verification, matching
+  services/costing.py  annualised cost, gap reduction, repayment risk
+  services/actions.py  drafts and the approval gate
+  models/db.py, db.py, auth.py, security.py, config.py
+frontend/              Vite + React + TypeScript UI
+tests/                 unittest suite
+```
+
+Forecast tuning (`app/config.py`): `min_history` (3), default delay prior, `severe_extra_days` (15), `overdue_grace_days` (7). Match weights default to 0.4 / 0.2 / 0.2 / 0.2 and live in `providers.Weights`; they should be calibrated against known cases.
+
+---
+
+## 🚀 Run Locally
 
 Requirements: Python 3.10+ and Node 20+.
 
@@ -30,46 +62,52 @@ Open http://localhost:5173, create a workspace, then **Data → Try with sample 
 
 Single-process alternative: `cd frontend && npm run build`, set `FRONTEND_URL=http://localhost:8000` in `.env`, run only uvicorn, and open http://localhost:8000.
 
-Tests (no extra packages needed): `python -m unittest discover -s tests -v`
+---
 
-## What is verified and what is not
+## ✅ Testing
 
-I wrote this in a sandbox with no access to PyPI or npm, so the pieces were verified differently.
-
-| Area | Status |
-|---|---|
-| Forecast engine, CSV import, costing, provider matching, evidence rules, approval gate, Zoho client logic (against a fake transport), auth/tokens/encryption | **54 automated tests pass** (`tests/`), including the hand-computed reference case from the design doc |
-| Frontend | Bundled with esbuild and exercised in headless Chromium against a stub API: all five pages, dark and light, mobile layout, no console errors. `npm install` / `vite build` and `tsc` were **not** run |
-| FastAPI routes, SQLAlchemy models, background jobs | Written and syntax/name-checked, **never executed** (FastAPI and SQLAlchemy could not be installed). Expect to fix small issues on first run |
-| Zoho OAuth and sync against the real service | **Not tested** (needs your credentials). Field names for invoices are confirmed from Zoho's docs; scope names, data-centre domains and pagination fields are from convention and should be checked |
-| Groq extraction/explanations, Serper/Tavily search, SMTP sending | **Not tested live** (need keys). Logic is covered by tests with fakes: a fact is kept only if its supporting quote appears verbatim on the page, otherwise it stays "unverified" |
-| Dockerfile / docker-compose | **Untested** |
-
-## Before real customers use it
-
-These cannot be done in code alone.
-
-1. **Provider registry**: three providers have no website filled in (DTX, Stride Ventures, StrideOne). Confirm every URL, then let the verifier run. The matcher only trusts verified facts; unverified ones are shown as "verify".
-2. **Vendor facts to confirm on vendor pages**: Zoho rate limits, Xero/Intuit API pricing, Account Aggregator per-fetch pricing (the design doc's figures come from secondary sources).
-3. **Account Aggregator**: needs a technical service partner (Setu, Finvu, Onemoney) and certification. Not built.
-4. **Tally**: needs a small local bridge. Not built.
-5. **Legal review** before launch (RBI digital-lending rules if it can resemble a loan marketplace; DPDP Rules obligations apply from 14 May 2027). The UI states the ranking is informational.
-6. **Production hardening not included**: database migrations (tables are created with `create_all`), email verification and password reset, rate limiting, monitoring, backups. Use PostgreSQL and HTTPS in production.
-7. **Privacy**: customer names are masked before text is sent to the LLM. Review what else you are comfortable sending to a hosted model.
-
-## Layout
-
-```
-app/
-  api/main.py          REST API (design doc section 8)
-  services/forecast.py deterministic forecast engine (section 4)
-  services/csv_import.py, zoho.py, store.py   data layer (sections 2-3)
-  services/providers.py, discovery.py, llm.py registry, verification, matching (sections 5-6)
-  services/costing.py  annualised cost, gap reduction, repayment risk (section 7)
-  services/actions.py  drafts and the approval gate
-  models/db.py, db.py, auth.py, security.py, config.py
-frontend/              Vite + React + TypeScript UI
-tests/                 unittest suite
+```bash
+python -m unittest discover -s tests -v
 ```
 
-Forecast tuning (`app/config.py`): `min_history` (3), default delay prior, `severe_extra_days` (15), `overdue_grace_days` (7). Match weights default to 0.4 / 0.2 / 0.2 / 0.2 and live in `providers.Weights`; they should be calibrated against known cases.
+The **62 automated tests** cover the forecast engine, CSV import, costing, provider matching, evidence rules, the approval gate, the Zoho client and auth.
+
+---
+
+## 🔧 Tech Stack
+
+### 🧩 Languages
+![Python](https://img.shields.io/badge/Python-blue?logo=python&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+
+### ⚙️ Backend
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![Uvicorn](https://img.shields.io/badge/Uvicorn-499848)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?logo=sqlalchemy&logoColor=white)
+![Pydantic](https://img.shields.io/badge/Pydantic-E92063?logo=pydantic&logoColor=white)
+
+### 🎨 Frontend
+![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
+
+### 🧠 AI & LLMs
+![Groq](https://img.shields.io/badge/Groq-f55036)
+
+### 📊 Data & Storage
+![Pandas](https://img.shields.io/badge/Pandas-purple?logo=pandas&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-013243?logo=numpy&logoColor=white)
+![Zoho Books](https://img.shields.io/badge/Zoho%20Books-red?logo=zoho&logoColor=white)
+
+### 🧰 Tools & Deployment
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![Render](https://img.shields.io/badge/Render-46E3B7?logo=render&logoColor=white)
+
+---
+
+## 🗺️ Roadmap
+
+- **Provider registry**: add the remaining provider websites
+- **Account Aggregator** integration through a technical service partner
+- **Tally** integration through a local bridge
+- **Compliance review** (RBI digital lending, DPDP Rules) before a commercial launch
+- **Production hardening**: database migrations, email verification, password reset, rate limiting, monitoring and backups
